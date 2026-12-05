@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "AccountPurgeRequestedEvent",
+  "namespace": "com.cgf.user.contracts.models",
+  "doc": "Emitted by user-service 30 days after a person asked to delete their account (App Store 5.1.1(v)). Each service holding personal data erases it, then answers with AccountDataErasedEvent. Sent again every day until every service has answered, so erasing must be idempotent.",
+  "fields": [
+    {
+      "name": "userId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the deleted account. Also the record key."
+    },
+    {
+      "name": "role",
+      "type": "string",
+      "doc": "Role of the account when deletion was requested: CUSTOMER, DRIVER or GUEST. A string, so that a new role never dead-letters a reader."
+    },
+    {
+      "name": "requestedAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the person asked for the deletion."
+    }
+  ]
+}

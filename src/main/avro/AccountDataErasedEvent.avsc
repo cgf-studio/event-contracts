@@ -1,0 +1,23 @@
+{
+  "type": "record",
+  "name": "AccountDataErasedEvent",
+  "namespace": "com.cgf.user.contracts.models",
+  "doc": "Emitted by each service that received AccountPurgeRequestedEvent once the person's personal data is erased, even when there was nothing to erase. user-service completes the purge when order-service, delivery-service and payment-service have all answered.",
+  "fields": [
+    {
+      "name": "userId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the deleted account. Also the record key."
+    },
+    {
+      "name": "service",
+      "type": "string",
+      "doc": "Name of the service that erased its data, e.g. order-service. A string, so that a new service never dead-letters a reader."
+    },
+    {
+      "name": "erasedAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the service erased the data."
+    }
+  ]
+}
