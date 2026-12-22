@@ -26,7 +26,7 @@
     {
       "name": "zoneId",
       "type": "string",
-      "doc": "Delivery district (quartier) of the point, as published by GET /v1/public/zones."
+      "doc": "The most precise zone of the point: its quarter, or its commune or city where no quarter boundary covers the point. The same identifier as ZoneRef.id in the API."
     },
     {
       "name": "cityId",

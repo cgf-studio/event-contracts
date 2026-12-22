@@ -22,7 +22,7 @@
     {
       "name": "zoneId",
       "type": "string",
-      "doc": "Delivery district (quartier) of the place."
+      "doc": "The most precise zone of the place: its quarter, or its commune or city where no quarter boundary covers it."
     },
     {
       "name": "cityId",

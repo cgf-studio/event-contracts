@@ -14,8 +14,8 @@ import kotlin.test.assertNull
 
 /**
  * A courier handed an order over and delivery-service accepted the delivery code (S3-01). location-service uses it to
- * make a place from the first delivery, and to verify it from the following ones. It is the only event carrying the
- * exact delivery point, so its topic keeps a short retention.
+ * make a place from the first delivery, and to verify it from the following ones. It carries the courier's position,
+ * and Kafka has no authentication yet, so its topic keeps a short retention.
  */
 class DeliveryHandedOverContractTest {
 

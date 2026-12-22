@@ -2,7 +2,7 @@
   "type": "record",
   "name": "DeliveryHandedOverEvent",
   "namespace": "com.cgf.order.contracts.models",
-  "doc": "Emitted by delivery-service when it accepts the delivery code: the courier handed the order over. location-service makes a place from it, or checks the place against it. Topic delivery.handed-over.v1, record key deliveryId, retention 7 days. It is the only event carrying the exact delivery point, and Kafka in production has no authentication yet, so its retention stays short and no other topic repeats the point. No photo: the courier sends it afterwards to location-service.",
+  "doc": "Emitted by delivery-service when it accepts the delivery code: the courier handed the order over. location-service makes a place from it, or checks the place against it. Topic delivery.handed-over.v1, record key deliveryId, retention 7 days. It carries the courier's position at the handover, and Kafka in production has no authentication yet, so this topic's retention stays short, 7 days. No photo: the courier sends it afterwards to location-service.",
   "fields": [
     {
       "name": "deliveryId",
