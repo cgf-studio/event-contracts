@@ -1,0 +1,78 @@
+{
+  "type": "record",
+  "name": "DeliveryHandedOverEvent",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "Emitted by delivery-service when it accepts the delivery code: the courier handed the order over. location-service makes a place from it, or checks the place against it. Topic delivery.handed-over.v1, record key deliveryId, retention 7 days. It carries the courier's position at the handover, and Kafka in production has no authentication yet, so this topic's retention stays short, 7 days. No photo: the courier sends it afterwards to location-service.",
+  "fields": [
+    {
+      "name": "deliveryId",
+      "type": "string",
+      "doc": "The delivery. Also the record key."
+    },
+    {
+      "name": "orderId",
+      "type": "string"
+    },
+    {
+      "name": "customerId",
+      "type": "string"
+    },
+    {
+      "name": "courierId",
+      "type": "string",
+      "doc": "The courier who handed the order over."
+    },
+    {
+      "name": "placeId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The saved place the order was delivered to. Null for a first delivery, before any place exists."
+    },
+    {
+      "name": "placeVersion",
+      "type": ["null", "long"],
+      "default": null,
+      "doc": "Version of that place when the order was placed. Null with placeId."
+    },
+    {
+      "name": "latitude",
+      "type": "double",
+      "doc": "Where the courier was when the code was accepted."
+    },
+    {
+      "name": "longitude",
+      "type": "double"
+    },
+    {
+      "name": "accuracyMeters",
+      "type": "int",
+      "doc": "Accuracy of that position, in meters."
+    },
+    {
+      "name": "positionAgeSeconds",
+      "type": "int",
+      "doc": "Age of that position when the code was accepted, in seconds. Measured by the courier's phone, so that it never depends on its clock."
+    },
+    {
+      "name": "isMock",
+      "type": "boolean",
+      "doc": "True when the phone says the position is simulated. Such a handover never counts for a place."
+    },
+    {
+      "name": "choice",
+      "type": "string",
+      "doc": "What the courier chose: AT_DOOR (in front of the place) or ELSEWHERE (the customer came to fetch the order). Only AT_DOOR can count for a place. A string, so that a new choice never dead-letters a reader."
+    },
+    {
+      "name": "meetingPointLandmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The meeting point that was proposed to the customer, when there was one."
+    },
+    {
+      "name": "handedOverAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When delivery-service accepted the code."
+    }
+  ]
+}
