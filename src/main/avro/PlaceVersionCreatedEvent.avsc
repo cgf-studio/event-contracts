@@ -1,0 +1,43 @@
+{
+  "type": "record",
+  "name": "PlaceVersionCreatedEvent",
+  "namespace": "com.cgf.location.contracts.models",
+  "doc": "Emitted by location-service when a place is created or reaches a new version. Topic place.version-created.v1, record key placeId. It carries no coordinate and no label: a reader that needs the point asks location-service, which checks who may see it.",
+  "fields": [
+    {
+      "name": "placeId",
+      "type": "string",
+      "doc": "The place. Also the record key."
+    },
+    {
+      "name": "ownerId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the owner of the place."
+    },
+    {
+      "name": "version",
+      "type": "long",
+      "doc": "Version of the place this event announces. Increases on each change, so a reader ignores an event older than the one it holds."
+    },
+    {
+      "name": "zoneId",
+      "type": "string",
+      "doc": "Delivery district (quartier) of the place."
+    },
+    {
+      "name": "cityId",
+      "type": "string",
+      "doc": "City of the place."
+    },
+    {
+      "name": "verified",
+      "type": "boolean",
+      "doc": "True when two different couriers handed over at this place within 25 m of each other."
+    },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the place reached this version."
+    }
+  ]
+}

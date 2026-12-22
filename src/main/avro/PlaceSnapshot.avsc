@@ -1,0 +1,96 @@
+{
+  "type": "record",
+  "name": "PlaceSnapshot",
+  "namespace": "com.cgf.location.contracts.models",
+  "doc": "Where an order is delivered, as location-service answered when the order was placed: the point, where it comes from, its zone and landmark, and the saved place it was taken from when there is one. A copy, not a reference: a later change of the place never moves an order already placed. It carries the exact delivery point, so it is never logged.",
+  "fields": [
+    {
+      "name": "latitude",
+      "type": "double"
+    },
+    {
+      "name": "longitude",
+      "type": "double"
+    },
+    {
+      "name": "source",
+      "type": "string",
+      "doc": "Where the point comes from: GPS, MAP_TAP, LANDMARK_SEARCH or PLACE (a saved place). A string, so that a new source never dead-letters a reader."
+    },
+    {
+      "name": "accuracyMeters",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "Accuracy of a GPS point, in meters. Null for a point that is exact: MAP_TAP, LANDMARK_SEARCH or PLACE."
+    },
+    {
+      "name": "zoneId",
+      "type": "string",
+      "doc": "Delivery district (quartier) of the point, as published by GET /v1/public/zones."
+    },
+    {
+      "name": "cityId",
+      "type": "string",
+      "doc": "City of the point."
+    },
+    {
+      "name": "landmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Nearest active landmark, when there is one."
+    },
+    {
+      "name": "landmarkName",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of that landmark, copied so the order keeps reading the same later."
+    },
+    {
+      "name": "landmarkDistanceMeters",
+      "type": ["null", "int"],
+      "default": null,
+      "doc": "Distance to that landmark, rounded to 10 m."
+    },
+    {
+      "name": "placeId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The saved place the order is delivered to. Null for a first order, before any place exists."
+    },
+    {
+      "name": "placeVersion",
+      "type": ["null", "long"],
+      "default": null,
+      "doc": "Version of the place when the order was placed. Null with placeId."
+    },
+    {
+      "name": "entrancePhotoId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Immutable identifier of the photo of the entrance, when the place has one. An identifier, never an address: location-service signs a short-lived address on request."
+    },
+    {
+      "name": "verified",
+      "type": "boolean",
+      "doc": "True when two different couriers handed over at this place within 25 m of each other."
+    },
+    {
+      "name": "meetingPointLandmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Advised meeting point, a landmark a motorbike can reach, when there is one."
+    },
+    {
+      "name": "meetingPointName",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of that meeting point."
+    },
+    {
+      "name": "recipientId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Owner of the place when the order is for them and was placed by someone else through a place code. Null when the customer orders for themselves."
+    }
+  ]
+}

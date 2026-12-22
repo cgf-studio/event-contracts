@@ -40,6 +40,15 @@
         "OrderStatus"
       ],
       "default": null
+    },
+    {
+      "name": "place",
+      "doc": "Where the order is delivered, as location-service answered when the order was placed. Null for an order placed before places existed.",
+      "type": [
+        "null",
+        "com.cgf.location.contracts.models.PlaceSnapshot"
+      ],
+      "default": null
     }
   ]
 }
