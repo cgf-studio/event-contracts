@@ -18,19 +18,21 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * OrderPreparingEvent gained an optional `place` (S3-01): where the order is delivered. It crosses the wire between
  * services released on different days, so both directions must hold: a reader on the new contract meets events written
  * before the field existed, and a reader still on the released 2.7.0 contract meets events carrying it.
- * The 2.7.0 schema is a frozen copy of the released one: never edit it.
+ * The 2.7.0 schemas (OrderPreparingEvent and the OrderStatus it names) are frozen copies of the released ones: never
+ * edit them, so that a later change of OrderStatus cannot hide a break against what is deployed.
  */
 class OrderPreparingCompatibilityTest {
 
-    /** The released file names OrderStatus without defining it: the parser must already know it, as it does in the build. */
-    private val released: Schema = Schema.Parser().apply { parse(OrderStatus.getClassSchema().toString()) }.parse(
-        javaClass.getResourceAsStream("/compat/OrderPreparingEvent-2.7.0.avsc")!!.reader().readText(),
-    )
+    /** The released event names OrderStatus without defining it: the parser must know the released OrderStatus first. */
+    private val released: Schema = Schema.Parser()
+        .apply { parse(frozenSchema("OrderStatus-2.7.0.avsc")) }
+        .parse(frozenSchema("OrderPreparingEvent-2.7.0.avsc"))
     private val current: Schema = OrderPreparingEvent.getClassSchema()
 
     @Test
@@ -64,17 +66,16 @@ class OrderPreparingCompatibilityTest {
             SchemaCompatibilityType.COMPATIBLE,
             SchemaCompatibility.checkReaderWriterCompatibility(released, current).type,
         )
-        val writtenNow = eventWithPlace()
+        val decoder = decoderOf(encodeSpecific(eventWithPlace()))
 
-        val read: GenericRecord = GenericDatumReader<GenericRecord>(current, released)
-            .read(null, decoderOf(encodeSpecific(writtenNow)))
+        val read: GenericRecord = GenericDatumReader<GenericRecord>(current, released).read(null, decoder)
 
         assertEquals("order-1", read["orderId"].toString())
         assertEquals(RESTAURANT_ID.toString(), read["restaurantId"].toString())
         assertEquals(CUSTOMER_ID.toString(), read["customerId"].toString())
         assertEquals(1500.0, read["deliveryFee"])
         assertEquals("PREPARING", read["status"].toString())
-        assertNull(read.schema.getField("place"), "the previous contract has no place to read")
+        assertTrue(decoder.isEnd, "the previous reader must consume the place it ignores, not leave it in the stream")
     }
 
     @Test
@@ -139,6 +140,9 @@ class OrderPreparingCompatibilityTest {
     }
 
     private fun decoderOf(bytes: ByteArray) = DecoderFactory.get().binaryDecoder(bytes, null)
+
+    private fun frozenSchema(name: String): String =
+        javaClass.getResourceAsStream("/compat/$name")!!.reader().use { it.readText() }
 
     private companion object {
         val RESTAURANT_ID: UUID = UUID.fromString("11111111-1111-1111-1111-111111111111")

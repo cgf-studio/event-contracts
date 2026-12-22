@@ -1,6 +1,5 @@
 package com.cgf.location.contracts.models
 
-import org.apache.avro.AvroRuntimeException
 import org.apache.avro.Schema
 import org.apache.avro.io.DecoderFactory
 import org.apache.avro.io.EncoderFactory
@@ -10,8 +9,8 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertTrue
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 
 /**
  * A place changed version (S3-01): location-service tells the other services that a place exists or moved, so that
@@ -41,11 +40,7 @@ class PlaceVersionCreatedContractTest {
         assertEquals("conakry", read.cityId)
         assertEquals(true, read.verified)
         assertEquals(OCCURRED_AT, read.occurredAt)
-        val fieldNames = PlaceVersionCreatedEvent.getClassSchema().fields.map { it.name().lowercase() }
-        assertTrue(
-            fieldNames.none { it in FORBIDDEN_FIELDS },
-            "the place version must not carry a coordinate or a label, found: $fieldNames",
-        )
+        PositionFreeSchema.assertCarriesNone(PlaceVersionCreatedEvent.getClassSchema())
     }
 
     @Test
@@ -57,18 +52,16 @@ class PlaceVersionCreatedContractTest {
         assertEquals("timestamp-millis", schema.getField("occurredAt").schema().logicalType.name)
     }
 
-    /** A version without its place, owner or version number cannot be followed, so none is ever written. */
+    /** A reader follows a place by these fields: none may be absent, so none is a null union and none has a default. */
     @Test
-    fun `a place version without its owner is refused when built`() {
-        val incomplete = PlaceVersionCreatedEvent.newBuilder()
-            .setPlaceId(PLACE_ID)
-            .setVersion(1L)
-            .setZoneId("ratoma-kipe")
-            .setCityId("conakry")
-            .setVerified(false)
-            .setOccurredAt(OCCURRED_AT)
+    fun `every field is required, none is nullable and none has a default`() {
+        val schema = PlaceVersionCreatedEvent.getClassSchema()
 
-        assertFailsWith<AvroRuntimeException> { incomplete.build() }
+        listOf("placeId", "ownerId", "version", "zoneId", "cityId", "verified", "occurredAt").forEach { name ->
+            val field = schema.getField(name)
+            assertNotEquals(Schema.Type.UNION, field.schema().type, "$name is not a union")
+            assertFalse(field.hasDefaultValue(), "$name has no default")
+        }
     }
 
     private fun roundTrip(event: PlaceVersionCreatedEvent): PlaceVersionCreatedEvent {
@@ -84,6 +77,5 @@ class PlaceVersionCreatedContractTest {
         const val PLACE_ID = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         const val OWNER_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         val OCCURRED_AT: Instant = Instant.parse("2026-12-11T09:15:30.123Z")
-        val FORBIDDEN_FIELDS = setOf("latitude", "longitude", "label")
     }
 }

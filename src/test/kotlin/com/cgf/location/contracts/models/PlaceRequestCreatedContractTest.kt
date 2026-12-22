@@ -9,7 +9,6 @@ import java.io.ByteArrayOutputStream
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * Someone asked, with a place code, to order for a place that is not theirs (S3-01). The owner is told that a request
@@ -19,12 +18,7 @@ class PlaceRequestCreatedContractTest {
 
     @Test
     fun `a request carries neither coordinate nor label`() {
-        val fieldNames = PlaceRequestCreatedEvent.getClassSchema().fields.map { it.name().lowercase() }
-
-        assertTrue(
-            fieldNames.none { it in FORBIDDEN_FIELDS },
-            "the request must not carry a coordinate or a label, found: $fieldNames",
-        )
+        PositionFreeSchema.assertCarriesNone(PlaceRequestCreatedEvent.getClassSchema())
     }
 
     @Test
@@ -75,6 +69,5 @@ class PlaceRequestCreatedContractTest {
         const val REQUESTER_ID = "dddddddd-dddd-dddd-dddd-dddddddddddd"
         val OCCURRED_AT: Instant = Instant.parse("2026-12-11T10:00:00.123Z")
         val EXPIRES_AT: Instant = Instant.parse("2026-12-12T10:00:00.456Z")
-        val FORBIDDEN_FIELDS = setOf("latitude", "longitude", "label", "placelabel")
     }
 }
