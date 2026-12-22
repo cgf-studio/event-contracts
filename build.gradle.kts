@@ -1,5 +1,5 @@
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     `maven-publish`
     id("com.github.davidmc24.gradle.plugin.avro") version "1.9.1"
 }
