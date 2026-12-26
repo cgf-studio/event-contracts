@@ -1,0 +1,54 @@
+{
+  "namespace": "com.cgf.order.contracts.models",
+  "type": "record",
+  "name": "OrderPreparingEvent",
+  "fields": [
+    {
+      "name": "orderId",
+      "type": [
+        "null",
+        "string"
+      ],
+      "default": null
+    },
+    {
+      "name": "restaurantId",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      }
+    },
+    {
+      "name": "customerId",
+      "type": {
+        "type": "string",
+        "logicalType": "uuid"
+      }
+    },
+    {
+      "name": "deliveryFee",
+      "type": [
+        "null",
+        "double"
+      ],
+      "default": null
+    },
+    {
+      "name": "status",
+      "type": [
+        "null",
+        "OrderStatus"
+      ],
+      "default": null
+    },
+    {
+      "name": "place",
+      "doc": "Where the order is delivered, as location-service answered when the order was placed. Null for an order placed before places existed.",
+      "type": [
+        "null",
+        "com.cgf.location.contracts.models.PlaceSnapshot"
+      ],
+      "default": null
+    }
+  ]
+}

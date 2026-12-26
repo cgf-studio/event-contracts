@@ -37,6 +37,7 @@ class PlaceSnapshotContractTest {
             .setMeetingPointLandmarkId("landmark-2")
             .setMeetingPointName("Station Total")
             .setRecipientId("owner-1")
+            .setNearestMotoLandmarkId("landmark-3")
             .build()
 
         val read = roundTrip(written)
@@ -56,6 +57,7 @@ class PlaceSnapshotContractTest {
         assertEquals("landmark-2", read.meetingPointLandmarkId)
         assertEquals("Station Total", read.meetingPointName)
         assertEquals("owner-1", read.recipientId)
+        assertEquals("landmark-3", read.nearestMotoLandmarkId)
     }
 
     /** The first order to an address has no place yet: only the point, its zone and its source are known. */
@@ -83,6 +85,7 @@ class PlaceSnapshotContractTest {
         assertNull(read.meetingPointLandmarkId)
         assertNull(read.meetingPointName)
         assertNull(read.recipientId)
+        assertNull(read.nearestMotoLandmarkId)
     }
 
     @Test
@@ -90,7 +93,7 @@ class PlaceSnapshotContractTest {
         val schema = PlaceSnapshot.getClassSchema()
         val optional = listOf(
             "accuracyMeters", "landmarkId", "landmarkName", "landmarkDistanceMeters", "placeId", "placeVersion",
-            "entrancePhotoId", "meetingPointLandmarkId", "meetingPointName", "recipientId",
+            "entrancePhotoId", "meetingPointLandmarkId", "meetingPointName", "recipientId", "nearestMotoLandmarkId",
         )
 
         optional.forEach { name ->

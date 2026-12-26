@@ -1,0 +1,54 @@
+{
+  "type": "record",
+  "name": "DeliveryMessageSentEvent",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "Emitted by delivery-service when a message of the delivery was sent: a phrase of the closed catalogue, from the courier to the customer or back, or an automatic one. Topic delivery.message-sent.v1, record key deliveryId. Only the identifier of the phrase travels: each phone reads it in the language of its own user, so no language is stored or sent. It carries no position and no phone number.",
+  "fields": [
+    {
+      "name": "deliveryId",
+      "type": "string",
+      "doc": "The delivery. Also the record key."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order, for readers that follow an order rather than a delivery."
+    },
+    {
+      "name": "messageId",
+      "type": "string",
+      "doc": "The identifier the sender's app chose, which makes a resent message go out once. notification-service uses it to send the push once."
+    },
+    {
+      "name": "phraseId",
+      "type": "string",
+      "doc": "The phrase, by its stable identifier (DeliveryPhraseId in the API). The phone of the recipient reads it. A string, never an Avro enum, so that adding a phrase never dead-letters a reader."
+    },
+    {
+      "name": "senderRole",
+      "type": "string",
+      "doc": "Who sent it: COURIER or CUSTOMER. notification-service reads it to word the push for the recipient. A string, so that a new role never dead-letters a reader."
+    },
+    {
+      "name": "recipientId",
+      "type": "string",
+      "doc": "The user the push goes to: the other party of the delivery. notification-service addresses the push with it."
+    },
+    {
+      "name": "priority",
+      "type": "boolean",
+      "doc": "True for a ring (phraseId RING). notification-service sends it as a priority push."
+    },
+    {
+      "name": "landmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The landmark the phrase is about, such as the meeting point, when there is one. The recipient's phone reads it to show the photo and the name of its sign."
+    },
+    {
+      "name": "sentAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When delivery-service accepted the message. The sender's phone shows it as sent."
+    }
+  ]
+}

@@ -91,6 +91,12 @@
       "type": ["null", "string"],
       "default": null,
       "doc": "Owner of the place when the order is for them and was placed by someone else through a place code. Null when the customer orders for themselves."
+    },
+    {
+      "name": "nearestMotoLandmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The nearest active landmark a motorbike can reach, within 300 m of the point, when there is one. delivery-service reads it: with none, the meeting point counts as tried before the courier may declare the customer unreachable."
     }
   ]
 }
