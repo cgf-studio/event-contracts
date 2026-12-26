@@ -50,6 +50,18 @@
         "type": "long",
         "logicalType": "timestamp-millis"
       }
+    },
+    {
+      "name": "attempts",
+      "doc": "What the courier tried before declaring the customer unreachable, oldest first. Support reads it to judge the failure. Null when the failure was declared by the rule that records no attempt.",
+      "type": [
+        "null",
+        {
+          "type": "array",
+          "items": "ContactAttempt"
+        }
+      ],
+      "default": null
     }
   ]
 }

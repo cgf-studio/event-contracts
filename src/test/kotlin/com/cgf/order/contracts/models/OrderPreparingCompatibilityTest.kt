@@ -26,6 +26,10 @@ import kotlin.test.assertTrue
  * before the field existed, and a reader still on the released 2.7.0 contract meets events carrying it.
  * The 2.7.0 schemas (OrderPreparingEvent and the OrderStatus it names) are frozen copies of the released ones: never
  * edit them, so that a later change of OrderStatus cannot hide a break against what is deployed.
+ *
+ * PlaceSnapshot then gained an optional `nearestMotoLandmarkId` (2.9.0, S3 plan 2): the same two directions hold against
+ * the frozen 2.8.0 copies, the release that introduced the place. Against both frozen releases, the added fields keep
+ * the contract FULL_TRANSITIVE.
  */
 class OrderPreparingCompatibilityTest {
 
@@ -34,6 +38,14 @@ class OrderPreparingCompatibilityTest {
         .apply { parse(frozenSchema("OrderStatus-2.7.0.avsc")) }
         .parse(frozenSchema("OrderPreparingEvent-2.7.0.avsc"))
     private val current: Schema = OrderPreparingEvent.getClassSchema()
+
+    /** The 2.8.0 event names OrderStatus and PlaceSnapshot without defining them: the parser must know both first. */
+    private val released280: Schema = Schema.Parser()
+        .apply {
+            parse(frozenSchema("OrderStatus-2.7.0.avsc"))
+            parse(frozenSchema("PlaceSnapshot-2.8.0.avsc"))
+        }
+        .parse(frozenSchema("OrderPreparingEvent-2.8.0.avsc"))
 
     @Test
     fun `the new reader reads an event written without a place`() {
@@ -90,6 +102,46 @@ class OrderPreparingCompatibilityTest {
         assertEquals("place-1", place.placeId)
         assertEquals("ratoma-kipe", place.zoneId)
         assertEquals(9.615123, place.latitude)
+        assertEquals("landmark-9", place.nearestMotoLandmarkId)
+    }
+
+    @Test
+    fun `the new reader reads a place written before the nearest moto landmark existed`() {
+        assertEquals(
+            SchemaCompatibilityType.COMPATIBLE,
+            SchemaCompatibility.checkReaderWriterCompatibility(current, released280).type,
+        )
+        val writtenBefore = eventWrittenBy280()
+
+        val read = SpecificDatumReader<OrderPreparingEvent>(released280, current)
+            .read(null, decoderOf(encodeGeneric(writtenBefore, released280)))
+
+        assertEquals("order-1", read.orderId)
+        assertEquals(OrderStatus.PREPARING, read.status)
+        val place = assertNotNull(read.place)
+        assertEquals("place-1", place.placeId)
+        assertEquals("ratoma-kipe", place.zoneId)
+        assertEquals("landmark-2", place.meetingPointLandmarkId)
+        assertEquals(9.615123, place.latitude)
+        assertNull(place.nearestMotoLandmarkId)
+    }
+
+    @Test
+    fun `the 2_8_0 reader ignores the nearest moto landmark`() {
+        assertEquals(
+            SchemaCompatibilityType.COMPATIBLE,
+            SchemaCompatibility.checkReaderWriterCompatibility(released280, current).type,
+        )
+        val decoder = decoderOf(encodeSpecific(eventWithPlace()))
+
+        val read: GenericRecord = GenericDatumReader<GenericRecord>(current, released280).read(null, decoder)
+
+        val place = read["place"] as GenericRecord
+        assertEquals("place-1", place["placeId"].toString())
+        assertEquals("ratoma-kipe", place["zoneId"].toString())
+        assertEquals(9.615123, place["latitude"])
+        assertNull(place.schema.getField("nearestMotoLandmarkId"), "the 2.8.0 reader does not know the new field")
+        assertTrue(decoder.isEnd, "the 2.8.0 reader must consume the field it ignores, not leave it in the stream")
     }
 
     @Test
@@ -119,9 +171,41 @@ class OrderPreparingCompatibilityTest {
                 .setPlaceId("place-1")
                 .setPlaceVersion(2L)
                 .setVerified(true)
+                .setNearestMotoLandmarkId("landmark-9")
                 .build(),
         )
         .build()
+
+    /** What a 2.8.0 producer wrote: written against the frozen schema, so that it can never gain a field by accident. */
+    private fun eventWrittenBy280(): GenericRecord {
+        val placeSchema = released280.getField("place").schema().types[1]
+        val place = GenericData.Record(placeSchema).apply {
+            put("latitude", 9.615123)
+            put("longitude", -13.635456)
+            put("source", "PLACE")
+            put("accuracyMeters", 8)
+            put("zoneId", "ratoma-kipe")
+            put("cityId", "conakry")
+            put("landmarkId", "landmark-1")
+            put("landmarkName", "Pharmacie Rakia")
+            put("landmarkDistanceMeters", 40)
+            put("placeId", "place-1")
+            put("placeVersion", 2L)
+            put("entrancePhotoId", null)
+            put("verified", true)
+            put("meetingPointLandmarkId", "landmark-2")
+            put("meetingPointName", "Station Total")
+            put("recipientId", null)
+        }
+        return GenericData.Record(released280).apply {
+            put("orderId", "order-1")
+            put("restaurantId", RESTAURANT_ID.toString())
+            put("customerId", CUSTOMER_ID.toString())
+            put("deliveryFee", 1500.0)
+            put("status", GenericData.EnumSymbol(released280.getField("status").schema().types[1], "PREPARING"))
+            put("place", place)
+        }
+    }
 
     private fun encodeSpecific(event: OrderPreparingEvent): ByteArray {
         val out = ByteArrayOutputStream()

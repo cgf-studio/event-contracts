@@ -1,5 +1,6 @@
 package com.cgf.order.contracts.models
 
+import org.apache.avro.JsonProperties
 import org.apache.avro.Schema
 import org.apache.avro.io.DecoderFactory
 import org.apache.avro.io.EncoderFactory
@@ -10,6 +11,7 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /**
  * A delivery that failed after pickup (TICKET-14.4): the courier reached the address and could not hand the order over.
@@ -39,6 +41,52 @@ class DeliveryFailedContractTest {
         assertEquals(FAILED_AT, read.failedAt)
     }
 
+    /** The proof follows the failed delivery (S3 plan 2): what the courier tried before declaring the customer unreachable. */
+    @Test
+    fun `a failed delivery round-trips with the attempts made before the declaration`() {
+        val attempts = listOf(
+            ContactAttempt.newBuilder()
+                .setAttemptId(RING_ATTEMPT_ID)
+                .setChannel("RING")
+                .setAt(RING_AT)
+                .build(),
+            ContactAttempt.newBuilder()
+                .setAttemptId(MEETING_ATTEMPT_ID)
+                .setChannel("MEETING_POINT")
+                .setLandmarkId(LANDMARK_ID)
+                .setAt(MEETING_AT)
+                .build(),
+        )
+        val written = failedDelivery().setAttempts(attempts).build()
+
+        val read = roundTrip(written)
+
+        assertEquals(written, read)
+        assertEquals(attempts, read.attempts)
+    }
+
+    /** A failure declared by the previous rule, or by an app that records no attempt, has no list: null, not empty. */
+    @Test
+    fun `a failed delivery declared without attempts carries none`() {
+        val written = failedDelivery().build()
+
+        val read = roundTrip(written)
+
+        assertEquals(written, read)
+        assertNull(read.attempts)
+    }
+
+    @Test
+    fun `the attempts are optional, default to null and are the shared ContactAttempt`() {
+        val field = DeliveryFailedEvent.getClassSchema().getField("attempts")
+
+        assertEquals(Schema.Type.UNION, field.schema().type)
+        assertEquals(Schema.Type.NULL, field.schema().types.first().type)
+        assertEquals(Schema.Type.ARRAY, field.schema().types[1].type)
+        assertEquals(ContactAttempt.getClassSchema().fullName, field.schema().types[1].elementType.fullName)
+        assertEquals(JsonProperties.NULL_VALUE, field.defaultVal())
+    }
+
     /** Same rule as the cancellation reason: a new reason must not dead-letter readers that have not upgraded. */
     @Test
     fun `reason is a string, never an enum`() {
@@ -55,6 +103,16 @@ class DeliveryFailedContractTest {
         assertEquals("timestamp-millis", schema.getField("failedAt").schema().logicalType.name)
     }
 
+    private fun failedDelivery(): DeliveryFailedEvent.Builder = DeliveryFailedEvent.newBuilder()
+        .setDeliveryId("delivery-1")
+        .setOrderId("order-1")
+        .setRestaurantId(RESTAURANT_ID)
+        .setCustomerId(CUSTOMER_ID)
+        .setDriverId(DRIVER_ID)
+        .setReason("CUSTOMER_UNREACHABLE")
+        .setVerified(true)
+        .setFailedAt(FAILED_AT)
+
     private fun roundTrip(event: DeliveryFailedEvent): DeliveryFailedEvent {
         val out = ByteArrayOutputStream()
         val encoder = EncoderFactory.get().binaryEncoder(out, null)
@@ -69,5 +127,10 @@ class DeliveryFailedContractTest {
         val CUSTOMER_ID: UUID = UUID.fromString("22222222-2222-2222-2222-222222222222")
         val DRIVER_ID: UUID = UUID.fromString("33333333-3333-3333-3333-333333333333")
         val FAILED_AT: Instant = Instant.parse("2026-11-15T12:30:00.123Z")
+        const val RING_ATTEMPT_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        const val MEETING_ATTEMPT_ID = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbc"
+        const val LANDMARK_ID = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+        val RING_AT: Instant = Instant.parse("2026-11-15T12:01:00.000Z")
+        val MEETING_AT: Instant = Instant.parse("2026-11-15T12:03:00.000Z")
     }
 }
