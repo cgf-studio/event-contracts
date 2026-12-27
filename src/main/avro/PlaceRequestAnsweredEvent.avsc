@@ -1,0 +1,28 @@
+{
+  "type": "record",
+  "name": "PlaceRequestAnsweredEvent",
+  "namespace": "com.cgf.location.contracts.models",
+  "doc": "Emitted by location-service when the owner of a place accepts or declines a request made with its place code. Topic place.request-answered.v1, record key requesterId: the requester is the one to tell. It carries no place, no owner, no label and no position: the requester learns what the place is from location-service, and only once the request is accepted.",
+  "fields": [
+    {
+      "name": "requestId",
+      "type": "string",
+      "doc": "The request that was answered. The same identifier as in PlaceRequestCreatedEvent."
+    },
+    {
+      "name": "requesterId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the person who asked, who is told. Also the record key."
+    },
+    {
+      "name": "accepted",
+      "type": "boolean",
+      "doc": "True when the owner accepted, false when they declined."
+    },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the owner answered."
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "type": "record",
   "name": "DeliveryCourierArrivedDestinationEvent",
   "namespace": "com.cgf.order.contracts.models",
-  "doc": "Emitted by delivery-service when the courier says he is at the destination. Topic delivery.courier-arrived-destination.v1, record key deliveryId. It starts the waiting ladder: notification-service tells the customer. It says when, never where: no position and no distance travel on this topic.",
+  "doc": "Emitted by delivery-service when the courier says he is at the destination. Topic delivery.courier-arrived-destination.v1, record key deliveryId. It starts the waiting ladder: notification-service tells the customer. It says when, never where: no position and no distance travel on this topic. For an order placed for someone else the person told is recipientId, and never the customer who ordered.",
   "fields": [
     {
       "name": "deliveryId",
@@ -28,6 +28,18 @@
       "name": "arrivedAtDestinationAt",
       "type": { "type": "long", "logicalType": "timestamp-millis" },
       "doc": "When delivery-service recorded the arrival. The waiting ladder counts its 5 and 10 minutes from it."
+    },
+    {
+      "name": "recipientId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The person the order is for, when it was placed for them by someone else: the one notification-service addresses its push with, instead of customerId. Null when the customer orders for themselves, and null after the recipient's account was erased, in which case forRecipient is true."
+    },
+    {
+      "name": "forRecipient",
+      "type": "boolean",
+      "default": false,
+      "doc": "True when the order was placed for someone else, through a place request, and false when the customer orders for themselves. It stays true after the recipient's account is erased, when recipientId is null: it is then the only record that the order is not the orderer's own, so nobody is told, and never the customer who ordered."
     }
   ]
 }

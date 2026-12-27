@@ -97,6 +97,12 @@
       "type": ["null", "string"],
       "default": null,
       "doc": "The nearest active landmark a motorbike can reach, within 300 m of the point, when there is one. delivery-service reads it: with none, the meeting point counts as tried before the courier may declare the customer unreachable."
+    },
+    {
+      "name": "forRecipient",
+      "type": "boolean",
+      "default": false,
+      "doc": "True when the order was placed for someone else, through a place request, and false when the customer orders for themselves. It stays true after the recipient's account is erased, when recipientId is null: it is then the only record that the order is not the orderer's own, so nobody is told of the courier's approach and arrival, and the orderer never is."
     }
   ]
 }

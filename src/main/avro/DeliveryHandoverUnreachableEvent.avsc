@@ -38,6 +38,18 @@
       "name": "occurredAt",
       "type": { "type": "long", "logicalType": "timestamp-millis" },
       "doc": "When the 10-minute deadline fired."
+    },
+    {
+      "name": "landmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The nearest landmark of the destination, copied from the order's place snapshot, when there is one. Support reads it to tell where the courier waits. No message to the customer repeats it: it stands next to the door."
+    },
+    {
+      "name": "landmarkName",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of that landmark, copied with it. Null with landmarkId."
     }
   ]
 }

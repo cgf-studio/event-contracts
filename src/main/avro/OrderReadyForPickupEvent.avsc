@@ -2,6 +2,7 @@
   "namespace": "com.cgf.order.contracts.models",
   "type": "record",
   "name": "OrderReadyForPickupEvent",
+  "doc": "The order is ready for pickup. Topic order.ready.v1. Since 2.10.0 it names the person the order is for when it was placed for someone else: the person to tell is recipientId when it is set, nobody when forRecipient is true and recipientId is null, and customerId otherwise.",
   "fields": [
     {
       "name": "orderId",
@@ -32,6 +33,24 @@
         "OrderStatus"
       ],
       "default": null
+    },
+    {
+      "name": "recipientId",
+      "type": [
+        "null",
+        {
+          "type": "string",
+          "logicalType": "uuid"
+        }
+      ],
+      "default": null,
+      "doc": "The person the order is for, when it was placed for them by someone else: the owner of the place, as PlaceSnapshot.recipientId. Null when the customer orders for themselves, and null after the recipient's account was erased, in which case forRecipient is true."
+    },
+    {
+      "name": "forRecipient",
+      "type": "boolean",
+      "default": false,
+      "doc": "True when the order was placed for someone else, through a place request, and false when the customer orders for themselves. It stays true after the recipient's account is erased, when recipientId is null: it is then the only record that the order is not the orderer's own, so nobody is told, and never the customer who ordered."
     }
   ]
 }
