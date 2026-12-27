@@ -38,6 +38,8 @@ class PlaceSnapshotContractTest {
             .setMeetingPointName("Station Total")
             .setRecipientId("owner-1")
             .setNearestMotoLandmarkId("landmark-3")
+            .setNearestMotoLandmarkName("Station Total")
+            .setForRecipient(true)
             .build()
 
         val read = roundTrip(written)
@@ -58,6 +60,8 @@ class PlaceSnapshotContractTest {
         assertEquals("Station Total", read.meetingPointName)
         assertEquals("owner-1", read.recipientId)
         assertEquals("landmark-3", read.nearestMotoLandmarkId)
+        assertEquals("Station Total", read.nearestMotoLandmarkName)
+        assertEquals(true, read.forRecipient)
     }
 
     /** The first order to an address has no place yet: only the point, its zone and its source are known. */
@@ -86,6 +90,38 @@ class PlaceSnapshotContractTest {
         assertNull(read.meetingPointName)
         assertNull(read.recipientId)
         assertNull(read.nearestMotoLandmarkId)
+        assertNull(read.nearestMotoLandmarkName)
+        assertEquals(false, read.forRecipient)
+    }
+
+    /** The recipient's account was erased: the point goes with it, and the order must still never reach the orderer. */
+    @Test
+    fun `a snapshot whose recipient was erased stays marked for someone else, with no recipient`() {
+        val written = PlaceSnapshot.newBuilder()
+            .setLatitude(9.5)
+            .setLongitude(-13.7)
+            .setSource("PLACE")
+            .setZoneId("ratoma-kipe")
+            .setCityId("conakry")
+            .setVerified(true)
+            .setRecipientId(null)
+            .setForRecipient(true)
+            .build()
+
+        val read = roundTrip(written)
+
+        assertEquals(written, read)
+        assertNull(read.recipientId)
+        assertEquals(true, read.forRecipient)
+    }
+
+    /** It is a fact about the order, never absent: a boolean, so that "for me" and "erased" cannot look alike. */
+    @Test
+    fun `forRecipient is a boolean that defaults to false`() {
+        val field = PlaceSnapshot.getClassSchema().getField("forRecipient")
+
+        assertEquals(Schema.Type.BOOLEAN, field.schema().type)
+        assertEquals(false, field.defaultVal())
     }
 
     @Test
@@ -94,6 +130,7 @@ class PlaceSnapshotContractTest {
         val optional = listOf(
             "accuracyMeters", "landmarkId", "landmarkName", "landmarkDistanceMeters", "placeId", "placeVersion",
             "entrancePhotoId", "meetingPointLandmarkId", "meetingPointName", "recipientId", "nearestMotoLandmarkId",
+            "nearestMotoLandmarkName",
         )
 
         optional.forEach { name ->

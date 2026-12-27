@@ -1,0 +1,33 @@
+{
+  "type": "record",
+  "name": "DeliveryCourierApproachingEvent",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "Emitted by delivery-service once per delivery, when the courier's position passes 400 m from the destination. Topic delivery.courier-approaching.v1, record key deliveryId. It carries no distance and no position: the 400 m is delivery-service's rule, and the customer is only told that the courier is close.",
+  "fields": [
+    {
+      "name": "deliveryId",
+      "type": "string",
+      "doc": "The delivery. Also the record key."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order, for readers that follow an order rather than a delivery."
+    },
+    {
+      "name": "customerId",
+      "type": "string",
+      "doc": "The customer to warn. notification-service addresses its pre-alert push with it."
+    },
+    {
+      "name": "courierId",
+      "type": "string",
+      "doc": "The courier who is approaching. notification-service reads it to name him to the customer."
+    },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When delivery-service saw the courier pass 400 m."
+    }
+  ]
+}

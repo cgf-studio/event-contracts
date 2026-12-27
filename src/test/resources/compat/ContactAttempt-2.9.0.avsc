@@ -1,0 +1,29 @@
+{
+  "type": "record",
+  "name": "ContactAttempt",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "One try of the courier to reach the customer at the destination, timestamped by delivery-service. It is not a topic: it rides inside delivery.failed.v1, delivery.handover-unanswered.v1 and delivery.handover-unreachable.v1, so that support reads what was tried without asking the courier. It carries no position and no phone number.",
+  "fields": [
+    {
+      "name": "attemptId",
+      "type": "string",
+      "doc": "The identifier the courier's app chose, which makes a resent attempt count once. Support reads it to tell two attempts apart."
+    },
+    {
+      "name": "channel",
+      "type": "string",
+      "doc": "How the courier tried: RING, CALL, MEETING_POINT or SUPPORT_CALL (logged by support). Support reads it. A string, so that a new channel never dead-letters a reader."
+    },
+    {
+      "name": "landmarkId",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "The landmark proposed as a meeting point, with MEETING_POINT only. Support reads it to see where the customer was asked to come."
+    },
+    {
+      "name": "at",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When delivery-service recorded the attempt, by its own clock, never the phone's. Support reads it to see how long the courier waited between attempts."
+    }
+  ]
+}

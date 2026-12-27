@@ -90,13 +90,25 @@
       "name": "recipientId",
       "type": ["null", "string"],
       "default": null,
-      "doc": "Owner of the place when the order is for them and was placed by someone else through a place code. Null when the customer orders for themselves."
+      "doc": "Owner of the place when the order is for them and was placed by someone else through a place code. Null when the customer orders for themselves, and null after the recipient's account was erased, in which case forRecipient is true."
     },
     {
       "name": "nearestMotoLandmarkId",
       "type": ["null", "string"],
       "default": null,
       "doc": "The nearest active landmark a motorbike can reach, within 300 m of the point, when there is one. delivery-service reads it: with none, the meeting point counts as tried before the courier may declare the customer unreachable."
+    },
+    {
+      "name": "forRecipient",
+      "type": "boolean",
+      "default": false,
+      "doc": "The order is for someone else when forRecipient is true or recipientId is set: read the two together. forRecipient is true when it was placed for someone else, through a place request, and false when the customer orders for themselves; false with a recipientId set is an older writer (before 2.10.0) and the order is still for someone else. It stays true after the recipient's account is erased, when recipientId is null: it is then the only record that the order is not the orderer's own, so nobody is told of the courier's approach and arrival, and the orderer never is."
+    },
+    {
+      "name": "nearestMotoLandmarkName",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of nearestMotoLandmarkId, copied so that delivery-service can name the meeting point the courier proposes without asking location-service. Null with nearestMotoLandmarkId."
     }
   ]
 }

@@ -1,0 +1,33 @@
+{
+  "type": "record",
+  "name": "DeliveryCourierArrivedDestinationEvent",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "Emitted by delivery-service when the courier says he is at the destination. Topic delivery.courier-arrived-destination.v1, record key deliveryId. It starts the waiting ladder: notification-service tells the customer. It says when, never where: no position and no distance travel on this topic.",
+  "fields": [
+    {
+      "name": "deliveryId",
+      "type": "string",
+      "doc": "The delivery. Also the record key."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order, for readers that follow an order rather than a delivery."
+    },
+    {
+      "name": "customerId",
+      "type": "string",
+      "doc": "The customer to tell. notification-service addresses its push and its SMS with it."
+    },
+    {
+      "name": "courierId",
+      "type": "string",
+      "doc": "The courier who arrived. notification-service reads it to name him to the customer."
+    },
+    {
+      "name": "arrivedAtDestinationAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When delivery-service recorded the arrival. The waiting ladder counts its 5 and 10 minutes from it."
+    }
+  ]
+}

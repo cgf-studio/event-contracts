@@ -1,10 +1,12 @@
 package com.cgf.order.contracts.models
 
 import com.cgf.location.contracts.models.PositionFreeSchema
+import org.apache.avro.JsonProperties
 import org.apache.avro.Schema
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -80,9 +82,7 @@ class DeliveryHandoverWaitingContractTest {
 
     @Test
     fun `both events carry the same fields, with the attempts as a list of the shared ContactAttempt`() {
-        val expected = listOf(
-            "deliveryId", "orderId", "customerId", "courierId", "arrivedAtDestinationAt", "attempts", "occurredAt",
-        )
+        val expected = REQUIRED_FIELDS + OPTIONAL_FIELDS
 
         listOf(DeliveryHandoverUnansweredEvent.getClassSchema(), DeliveryHandoverUnreachableEvent.getClassSchema())
             .forEach { schema ->
@@ -98,18 +98,98 @@ class DeliveryHandoverWaitingContractTest {
     }
 
     @Test
-    fun `every field is required, none is nullable and none has a default, and no position travels`() {
+    fun `every field but the landmark is required, none is nullable and none has a default, and no position travels`() {
         listOf(DeliveryHandoverUnansweredEvent.getClassSchema(), DeliveryHandoverUnreachableEvent.getClassSchema())
             .forEach { schema ->
-                schema.fields.forEach { field ->
-                    assertEquals(false, field.schema().type == Schema.Type.UNION, "${schema.name}.${field.name()} is not nullable")
-                    assertEquals(false, field.hasDefaultValue(), "${schema.name}.${field.name()} has no default")
+                REQUIRED_FIELDS.forEach { name ->
+                    val field = schema.getField(name)
+                    assertEquals(false, field.schema().type == Schema.Type.UNION, "${schema.name}.$name is not nullable")
+                    assertEquals(false, field.hasDefaultValue(), "${schema.name}.$name has no default")
                 }
                 PositionFreeSchema.assertCarriesNone(schema)
             }
     }
 
+    /** Where the courier waits is for support: a destination with no landmark is a destination without one, not an error. */
+    @Test
+    fun `the landmark is an optional pair of strings defaulting to null`() {
+        listOf(DeliveryHandoverUnansweredEvent.getClassSchema(), DeliveryHandoverUnreachableEvent.getClassSchema())
+            .forEach { schema ->
+                OPTIONAL_FIELDS.forEach { name ->
+                    val field = schema.getField(name)
+                    assertEquals(Schema.Type.UNION, field.schema().type, "${schema.name}.$name is a union")
+                    assertEquals(Schema.Type.NULL, field.schema().types.first().type, "${schema.name}.$name accepts null")
+                    assertEquals(Schema.Type.STRING, field.schema().types[1].type, "${schema.name}.$name is a string")
+                    assertEquals(JsonProperties.NULL_VALUE, field.defaultVal(), "${schema.name}.$name defaults to null")
+                }
+            }
+    }
+
+    @Test
+    fun `an unanswered handover keeps the landmark where the courier waits`() {
+        val written = DeliveryHandoverUnansweredEvent.newBuilder()
+            .setDeliveryId("delivery-1")
+            .setOrderId("order-1")
+            .setCustomerId(CUSTOMER_ID)
+            .setCourierId(COURIER_ID)
+            .setArrivedAtDestinationAt(ARRIVED_AT)
+            .setAttempts(ATTEMPTS)
+            .setOccurredAt(OCCURRED_AT)
+            .setLandmarkId("lm_3f2a")
+            .setLandmarkName("Station Total")
+            .build()
+
+        val read = AvroRoundTrip.of(written)
+
+        assertEquals(written, read)
+        assertEquals("lm_3f2a", read.landmarkId)
+        assertEquals("Station Total", read.landmarkName)
+    }
+
+    @Test
+    fun `an unreachable handover keeps the landmark where the courier waits`() {
+        val written = DeliveryHandoverUnreachableEvent.newBuilder()
+            .setDeliveryId("delivery-1")
+            .setOrderId("order-1")
+            .setCustomerId(CUSTOMER_ID)
+            .setCourierId(COURIER_ID)
+            .setArrivedAtDestinationAt(ARRIVED_AT)
+            .setAttempts(ATTEMPTS)
+            .setOccurredAt(OCCURRED_AT)
+            .setLandmarkId("lm_3f2a")
+            .setLandmarkName("Station Total")
+            .build()
+
+        val read = AvroRoundTrip.of(written)
+
+        assertEquals(written, read)
+        assertEquals("lm_3f2a", read.landmarkId)
+        assertEquals("Station Total", read.landmarkName)
+    }
+
+    @Test
+    fun `a handover of a destination with no landmark carries none`() {
+        val read = AvroRoundTrip.of(
+            DeliveryHandoverUnreachableEvent.newBuilder()
+                .setDeliveryId("delivery-1")
+                .setOrderId("order-1")
+                .setCustomerId(CUSTOMER_ID)
+                .setCourierId(COURIER_ID)
+                .setArrivedAtDestinationAt(ARRIVED_AT)
+                .setAttempts(ATTEMPTS)
+                .setOccurredAt(OCCURRED_AT)
+                .build(),
+        )
+
+        assertNull(read.landmarkId)
+        assertNull(read.landmarkName)
+    }
+
     private companion object {
+        val REQUIRED_FIELDS = listOf(
+            "deliveryId", "orderId", "customerId", "courierId", "arrivedAtDestinationAt", "attempts", "occurredAt",
+        )
+        val OPTIONAL_FIELDS = listOf("landmarkId", "landmarkName")
         const val CUSTOMER_ID = "22222222-2222-2222-2222-222222222222"
         const val COURIER_ID = "33333333-3333-3333-3333-333333333333"
         val ARRIVED_AT: Instant = Instant.parse("2026-12-26T12:00:00.123Z")

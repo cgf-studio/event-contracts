@@ -1,0 +1,43 @@
+{
+  "type": "record",
+  "name": "DeliveryHandoverUnansweredEvent",
+  "namespace": "com.cgf.order.contracts.models",
+  "doc": "Emitted by delivery-service 5 minutes after the courier's arrival when the customer has not answered, or 5 minutes after his last answer. Support reads it: it calls the customer. notification-service sends the SMS of this step of the waiting ladder. Topic delivery.handover-unanswered.v1, record key deliveryId. It carries no position and no phone number: notification-service reads the phone from delivery-service when it sends.",
+  "fields": [
+    {
+      "name": "deliveryId",
+      "type": "string",
+      "doc": "The delivery. Also the record key."
+    },
+    {
+      "name": "orderId",
+      "type": "string",
+      "doc": "The order, for readers that follow an order rather than a delivery."
+    },
+    {
+      "name": "customerId",
+      "type": "string",
+      "doc": "The customer who has not answered. notification-service addresses its SMS with it."
+    },
+    {
+      "name": "courierId",
+      "type": "string",
+      "doc": "The courier who is waiting. Support reads it to call him back."
+    },
+    {
+      "name": "arrivedAtDestinationAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the courier arrived, from which the waiting is counted. Support reads it to see how long he has waited."
+    },
+    {
+      "name": "attempts",
+      "type": { "type": "array", "items": "ContactAttempt" },
+      "doc": "What the courier tried before this deadline, oldest first. Support reads it when it calls the customer, to know what was already tried."
+    },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the 5-minute deadline fired."
+    }
+  ]
+}
