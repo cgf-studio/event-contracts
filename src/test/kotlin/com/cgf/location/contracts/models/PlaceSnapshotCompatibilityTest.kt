@@ -26,8 +26,13 @@ class PlaceSnapshotCompatibilityTest {
     private val released: Schema = FrozenContract.schema("PlaceSnapshot-2.9.0.avsc")
     private val current: Schema = PlaceSnapshot.getClassSchema()
 
+    /**
+     * A 2.9.0 writer has no forRecipient: the new reader sees false, and recipientId is the only record. False with a
+     * recipientId is therefore an older writer, never an order for oneself: a reader decides on
+     * `forRecipient || recipientId != null`, as the field documentation says.
+     */
     @Test
-    fun `the new reader reads a snapshot written before forRecipient existed, which is not for a recipient and names no landmark`() {
+    fun `the new reader reads a snapshot written before forRecipient existed as forRecipient false with its recipientId, still for someone else`() {
         assertEquals(
             SchemaCompatibilityType.COMPATIBLE,
             SchemaCompatibility.checkReaderWriterCompatibility(current, released).type,
