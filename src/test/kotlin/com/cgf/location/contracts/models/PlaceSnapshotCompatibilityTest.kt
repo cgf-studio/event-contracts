@@ -15,7 +15,8 @@ import kotlin.test.assertTrue
 
 /**
  * PlaceSnapshot gained `forRecipient` (2.10.0, S3 plan 3): whether the order was placed for someone else, which survives
- * the erasure of the recipient's account where `recipientId` does not. The snapshot rides inside OrderPreparingEvent,
+ * the erasure of the recipient's account where `recipientId` does not; and `nearestMotoLandmarkName`, the name that goes
+ * with `nearestMotoLandmarkId`. The snapshot rides inside OrderPreparingEvent,
  * so order-service and its readers are released on different days and both directions must hold: a reader on the new
  * contract meets snapshots written by 2.9.0, and a reader still on 2.9.0 meets snapshots carrying the field.
  * The 2.9.0 schema is a frozen copy of the released one: never edit it.
@@ -26,7 +27,7 @@ class PlaceSnapshotCompatibilityTest {
     private val current: Schema = PlaceSnapshot.getClassSchema()
 
     @Test
-    fun `the new reader reads a snapshot written before forRecipient existed, and it is not for a recipient`() {
+    fun `the new reader reads a snapshot written before forRecipient existed, which is not for a recipient and names no landmark`() {
         assertEquals(
             SchemaCompatibilityType.COMPATIBLE,
             SchemaCompatibility.checkReaderWriterCompatibility(current, released).type,
@@ -39,16 +40,18 @@ class PlaceSnapshotCompatibilityTest {
         assertEquals("ratoma-kipe", read.zoneId)
         assertEquals(9.615123, read.latitude)
         assertEquals("owner-1", read.recipientId)
+        assertEquals("landmark-3", read.nearestMotoLandmarkId)
+        assertNull(read.nearestMotoLandmarkName)
         assertEquals(false, read.forRecipient)
     }
 
     @Test
-    fun `the 2_9_0 reader ignores forRecipient`() {
+    fun `the 2_9_0 reader ignores forRecipient and the name of the nearest moto landmark`() {
         assertEquals(
             SchemaCompatibilityType.COMPATIBLE,
             SchemaCompatibility.checkReaderWriterCompatibility(released, current).type,
         )
-        val decoder = FrozenContract.decoderOf(FrozenContract.encodeSpecific(snapshotForAnErasedRecipient()))
+        val decoder = FrozenContract.decoderOf(FrozenContract.encodeSpecific(snapshotWithTheNewFields()))
 
         val read: GenericRecord = GenericDatumReader<GenericRecord>(current, released).read(null, decoder)
 
@@ -56,8 +59,9 @@ class PlaceSnapshotCompatibilityTest {
         assertEquals("ratoma-kipe", read["zoneId"].toString())
         assertEquals(9.615123, read["latitude"])
         assertNull(read["recipientId"])
-        assertNull(read.schema.getField("forRecipient"), "the 2.9.0 reader does not know the new field")
-        assertTrue(decoder.isEnd, "the 2.9.0 reader must consume the field it ignores, not leave it in the stream")
+        assertNull(read.schema.getField("forRecipient"), "the 2.9.0 reader does not know the new fields")
+        assertNull(read.schema.getField("nearestMotoLandmarkName"), "the 2.9.0 reader does not know the new fields")
+        assertTrue(decoder.isEnd, "the 2.9.0 reader must consume the fields it ignores, not leave them in the stream")
     }
 
     /** What a 2.9.0 producer wrote: built against the frozen schema, so that it can never gain a field by accident. */
@@ -81,8 +85,8 @@ class PlaceSnapshotCompatibilityTest {
         put("nearestMotoLandmarkId", "landmark-3")
     }
 
-    /** The recipient's account is gone: no recipientId any more, and the order is still not the orderer's own. */
-    private fun snapshotForAnErasedRecipient(): PlaceSnapshot = PlaceSnapshot.newBuilder()
+    /** The recipient's account is gone, so no recipientId any more, and the order is still not the orderer's own. */
+    private fun snapshotWithTheNewFields(): PlaceSnapshot = PlaceSnapshot.newBuilder()
         .setLatitude(9.615123)
         .setLongitude(-13.635456)
         .setSource("PLACE")
@@ -92,6 +96,8 @@ class PlaceSnapshotCompatibilityTest {
         .setPlaceVersion(2L)
         .setVerified(true)
         .setRecipientId(null)
+        .setNearestMotoLandmarkId("landmark-3")
+        .setNearestMotoLandmarkName("Station Total")
         .setForRecipient(true)
         .build()
 }

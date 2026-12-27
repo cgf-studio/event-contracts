@@ -38,6 +38,7 @@ class PlaceSnapshotContractTest {
             .setMeetingPointName("Station Total")
             .setRecipientId("owner-1")
             .setNearestMotoLandmarkId("landmark-3")
+            .setNearestMotoLandmarkName("Station Total")
             .setForRecipient(true)
             .build()
 
@@ -59,6 +60,7 @@ class PlaceSnapshotContractTest {
         assertEquals("Station Total", read.meetingPointName)
         assertEquals("owner-1", read.recipientId)
         assertEquals("landmark-3", read.nearestMotoLandmarkId)
+        assertEquals("Station Total", read.nearestMotoLandmarkName)
         assertEquals(true, read.forRecipient)
     }
 
@@ -88,6 +90,7 @@ class PlaceSnapshotContractTest {
         assertNull(read.meetingPointName)
         assertNull(read.recipientId)
         assertNull(read.nearestMotoLandmarkId)
+        assertNull(read.nearestMotoLandmarkName)
         assertEquals(false, read.forRecipient)
     }
 
@@ -127,6 +130,7 @@ class PlaceSnapshotContractTest {
         val optional = listOf(
             "accuracyMeters", "landmarkId", "landmarkName", "landmarkDistanceMeters", "placeId", "placeVersion",
             "entrancePhotoId", "meetingPointLandmarkId", "meetingPointName", "recipientId", "nearestMotoLandmarkId",
+            "nearestMotoLandmarkName",
         )
 
         optional.forEach { name ->

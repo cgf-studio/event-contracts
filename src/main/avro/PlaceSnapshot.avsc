@@ -103,6 +103,12 @@
       "type": "boolean",
       "default": false,
       "doc": "True when the order was placed for someone else, through a place request, and false when the customer orders for themselves. It stays true after the recipient's account is erased, when recipientId is null: it is then the only record that the order is not the orderer's own, so nobody is told of the courier's approach and arrival, and the orderer never is."
+    },
+    {
+      "name": "nearestMotoLandmarkName",
+      "type": ["null", "string"],
+      "default": null,
+      "doc": "Name of nearestMotoLandmarkId, copied so that delivery-service can name the meeting point the courier proposes without asking location-service. Null with nearestMotoLandmarkId."
     }
   ]
 }
