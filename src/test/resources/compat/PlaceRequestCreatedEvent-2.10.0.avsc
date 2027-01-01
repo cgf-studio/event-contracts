@@ -1,0 +1,38 @@
+{
+  "type": "record",
+  "name": "PlaceRequestCreatedEvent",
+  "namespace": "com.cgf.location.contracts.models",
+  "doc": "Emitted by location-service when someone asks, with a place code, to order for a place that is not theirs. Topic place.request-created.v1, record key ownerId: the owner is the one to tell. It carries no coordinate and no label: only the owner may accept or decline, and the place stays hidden from the requester until they accept.",
+  "fields": [
+    {
+      "name": "requestId",
+      "type": "string",
+      "doc": "The request."
+    },
+    {
+      "name": "placeId",
+      "type": "string",
+      "doc": "The place the request is about."
+    },
+    {
+      "name": "ownerId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the owner of the place, who must answer. Also the record key."
+    },
+    {
+      "name": "requesterId",
+      "type": "string",
+      "doc": "Keycloak user id (JWT 'sub') of the person asking."
+    },
+    {
+      "name": "expiresAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the request lapses if the owner has not answered."
+    },
+    {
+      "name": "occurredAt",
+      "type": { "type": "long", "logicalType": "timestamp-millis" },
+      "doc": "When the request was made."
+    }
+  ]
+}

@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "com.cgf.contracts"
-version = "2.10.0"
+version = "2.11.0"
 
 
 java {
